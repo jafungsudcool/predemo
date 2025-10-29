@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>อัปเดตข้อมูลพยากรณ์ - ผู้ดูแลระบบ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 flex">
+
+<!-- Overlay - เพิ่ม Element นี้สำหรับฉากหลังสีดำบนมือถือ -->
+<div id="sidebarOverlay" class="fixed inset-0 bg-black opacity-0 hidden lg:hidden z-30 transition-opacity duration-300"></div>
+
+<!-- 🔹 Sidebar -->
+<aside id="sidebar"
+  class="fixed lg:static inset-y-0 left-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out 
+         shrink-0 w-72 bg-gray-900 text-white min-h-screen p-6 z-40">
+  <h1 class="text-3xl font-extrabold mb-10 tracking-wide">เมนู</h1>
+  <nav class="space-y-4 text-lg">
+    <a href="forecast_admin.html"       class="block p-3 rounded font-semibold tracking-wide hover:bg-gray-800">หน้าแรก</a>
+    <a href="students.html"             class="block p-3 rounded font-semibold tracking-wide hover:bg-gray-800">จัดการข้อมูลนักศึกษา</a>
+    <a href="update_model.html"         class="block p-3 rounded font-semibold tracking-wide hover:bg-gray-800">อัปเดตข้อมูลพยากรณ์</a>
+  </nav>
+</aside>
+
+
+<!-- Main -->
+<main class="flex-1 px-6 xl:px-12 py-6 w-full">
+
+ <!-- เพิ่มปุ่ม Hamburger สำหรับ Mobile ที่นี่ -->
+   <div class="mb-6 flex items-center justify-between">
+  <div class="flex items-center">
+      <button id="sidebarToggle" class="lg:hidden p-2 mr-4 text-gray-700 bg-white rounded-lg shadow hover:bg-gray-200 focus:outline-none">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+      </button>
+      <h1 class="text-4xl font-extrabold tracking-tight text-gray-900">
+          แดชบอร์ดผู้ดูแลระบบ
+      </h1>
+  </div>
+
+
+<!-- Main -->
+<main class="flex-1 px-6 xl:px-12 py-6 w-full">
+  <!-- Top Bar -->
+  <div class="mb-6 flex items-center justify-between">
+    <h1 class="text-4xl font-extrabold tracking-tight text-gray-900">อัปเดตข้อมูลพยากรณ์</h1>
+
+    <!-- Profile chip -->
+    <div class="relative">
+      <button id="userProfile"
+        class="flex items-center gap-3 bg-white px-5 py-2.5 rounded-full shadow hover:bg-gray-50 text-lg font-semibold text-gray-700">
+        <span id="userRole">Admin</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M5.121 17.804A9 9 0 1118.878 17.804M12 12a3 3 0 100-6 3 3 0 000 6z" />
+        </svg>
+      </button>
+
+      <!-- Dropdown -->
+      <div id="profileDropdown"
+        class="hidden absolute right-0 mt-2 bg-white rounded-lg shadow-lg w-60 border">
+        <div class="p-3 border-b">
+          <p id="profileEmail" class="text-sm font-medium text-gray-700 truncate">user@mail.rmutk.ac.th</p>
+          <p id="profileRole" class="text-xs text-gray-500">บทบาท: ผู้ดูแลระบบ</p>
+        </div>
+        <button id="logoutBtn"
+          class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+          ออกจากระบบ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ฟอร์มอัปเดตโมเดล -->
+  <div class="bg-white p-10 rounded shadow w-full max-w-6xl">
+    <form class="text-lg space-y-6">
+
+      <!-- เลือกโมเดล -->
+            <div>
+          <label class="block mb-2 font-semibold text-xl">เลือกโมเดลที่ใช้</label>
+          <select name="model" class="border rounded-lg p-3 w-full text-lg focus:ring-2 focus:ring-indigo-500">
+              <option>Random Forest</option>
+              <option>Decision Tree</option>
+              <option>KNN</option>
+              <option>SVM</option>
+              </select>
+      </div>
+
+      <!-- ปัจจัย -->
+       <div>
+          <label class="block mb-2 font-semibold text-xl">เลือกปัจจัยที่ใช้พยากรณ์</label>
+          <div class="grid grid-cols-2 gap-3 text-lg">
+              <label class="flex items-center space-x-3">
+                  <input type="checkbox" name="factors" value="เกรดเฉลี่ย" checked class="w-5 h-5">
+                  <span>เกรดเฉลี่ย</span>
+              </label>
+
+              <label class="flex items-center space-x-3">
+                  <input type="checkbox" name="factors" value="ความสนใจด้านเทคโนโลยี" checked class="w-5 h-5">
+                  <span>ความสนใจด้านเทคโนโลยี</span>
+              </label>
+
+              <label class="flex items-center space-x-3">
+                  <input type="checkbox" name="factors" value="ความถนัดคณิตศาสตร์" class="w-5 h-5">
+                  <span>ความถนัดคณิตศาสตร์</span>
+              </label>
+              
+              <label class="flex items-center space-x-3">
+                  <input type="checkbox" name="factors" value="ประสบการณ์โปรแกรมมิ่ง" class="w-5 h-5">
+                  <span>ประสบการณ์โปรแกรมมิ่ง</span>
+              </label>
+          </div>
+      </div>
+
+      <!-- อัปโหลด -->
+      <div>
+        <label class="block mb-2 font-semibold text-xl">อัปโหลดข้อมูล Training ใหม่</label>
+        <input type="file" class="mb-3 text-lg">
+        <p class="text-gray-500 text-base mb-4">ไฟล์ที่เลือก: ยังไม่ได้ไฟล์อัปโหลด</p>
+      </div>
+
+      <!-- ปุ่ม -->
+      <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-lg shadow text-xl font-semibold">
+        💾 บันทึกการตั้งค่า
+      </button>
+    </form>
+  </div>
+</main>
+
+<!-- Script -->
+<script>
+  
+  // ตรวจสอบสิทธิ์ผู้ใช้
+  const email = localStorage.getItem("email");
+  const role = localStorage.getItem("role");
+  if (!email || !role) window.location.href = "login.html";
+  if (role !== "admin") {
+    alert("หน้านี้สำหรับผู้ดูแลระบบเท่านั้น");
+    window.location.href = "index.html";
+  }
+
+  // แสดงข้อมูลโปรไฟล์
+  document.getElementById("userRole").textContent = "Admin";
+  document.getElementById("profileEmail").textContent = email;
+  document.getElementById("profileRole").textContent = "บทบาท: ผู้ดูแลระบบ";
+
+  // toggle dropdown
+  const profileBtn = document.getElementById("userProfile");
+  const dropdown = document.getElementById("profileDropdown");
+  profileBtn.addEventListener("click", () => dropdown.classList.toggle("hidden"));
+  document.addEventListener("click", (e) => {
+    if (!profileBtn.contains(e.target) && !dropdown.contains(e.target))
+      dropdown.classList.add("hidden");
+  });
+
+  // logout
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    localStorage.clear();
+    window.location.href = "login.html";
+  });
+
+
+// 🚨 ประกาศ URL ของ Back-end ที่นี่ (แทนที่ด้วย URL จริงจาก Render/Heroku)
+const BACKEND_URL = "https://prediction-year1.onrender.com"; 
+
+// สมมติว่านี่คือฟังก์ชันที่จัดการการส่งแบบสอบถาม
+document.getElementById("questionnaireForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    // ... รวบรวมคำตอบในตัวแปร 'answers' หรือ 'formData' ...
+
+    try {
+        const response = await fetch(`${BACKEND_URL}/api/predict-course`, { 
+            method: "POST",
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(answers), 
+        });
+
+        // ... ประมวลผลผลลัพธ์ที่ได้จากการพยากรณ์ ...
+        
+    } catch (error) {
+        // ... จัดการข้อผิดพลาด ...
+    }
+});
+</script>
+
+</body>
+</html>

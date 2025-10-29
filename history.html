@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ประวัติการพยากรณ์</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 flex">
+
+<aside id="sidebar"
+  class="fixed lg:static inset-y-0 left-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out 
+         shrink-0 w-72 bg-gray-900 text-white min-h-screen p-6 z-40">
+  <h1 class="text-3xl font-extrabold mb-10 tracking-wide">เมนู</h1>
+  <nav class="space-y-4 text-lg">
+    <a href="index.html"          class="block p-3 rounded font-semibold tracking-wide hover:bg-gray-800">หน้าหลัก</a>
+    <a href="questionnaire.html"  class="block p-3 rounded font-semibold tracking-wide hover:bg-gray-800">ตอบแบบสอบถาม</a>
+    <a href="history.html"        class="block p-3 rounded font-semibold tracking-wide bg-gray-800">ประวัติการพยากรณ์</a>
+  </nav>
+</aside>
+
+<main class="flex-1 px-6 xl:px-12 py-6 w-full">
+
+  <div class="mb-6 flex items-center justify-between">
+    <h1 class="text-4xl font-extrabold tracking-tight text-gray-900">
+      ประวัติพยากรณ์ของนักศึกษา
+    </h1>
+
+    <div class="relative">
+      <button id="userProfile"
+        class="flex items-center gap-3 bg-white px-5 py-2.5 rounded-full shadow hover:bg-gray-50 text-lg font-semibold text-gray-700">
+        <span id="userRole">User</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M5.121 17.804A9 9 0 1118.878 17.804M12 12a3 3 0 100-6 3 3 0 000 6z" />
+        </svg>
+      </button>
+
+      <div id="profileDropdown"
+        class="hidden absolute right-0 mt-2 bg-white rounded-lg shadow-lg w-60 border">
+        <div class="p-3 border-b">
+          <p id="profileEmail" class="text-sm font-medium text-gray-700 truncate">user@mail.rmutk.ac.th</p>
+          <p id="profileRole" class="text-xs text-gray-500">บทบาท: ผู้ใช้ทั่วไป</p>
+        </div>
+        <button id="logoutBtn"
+          class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+          ออกจากระบบ
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="p-8">
+    <div class="flex justify-between items-center mb-6">
+      <h2 class="text-2xl font-bold">ประวัติ</h2>
+      <a href="index.html" class="text-indigo-600 hover:underline">← กลับหน้าหลัก</a>
+    </div>
+
+    <div class="bg-white p-6 rounded shadow overflow-x-auto">
+      <table class="w-full border-collapse text-left">
+        <thead class="bg-gray-200">
+          <tr>
+            <th class="p-3 border w-[5%] text-center">No</th>
+            <th class="p-3 border w-[15%] text-center">Email</th>
+            <th class="p-3 border w-[20%] text-center">วันที่</th>
+            <th class="p-3 border w-[55%]">คำตอบ</th>
+            <th class="p-3 border w-[5%] text-center">ผลลัพธ์</th>
+            <th class="p-3 border w-[10%] text-center">จัดการ</th>
+          </tr>
+        </thead>
+        <tbody id="historyTableBody"> 
+          </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+  // ====================================================================
+  // MOCK DATA: ข้อมูลประวัติเริ่มต้น (จะถูกรวมกับข้อมูลที่ submit มาจาก questionnaire)
+  // --------------------------------------------------------------------
+  const MOCK_HISTORY_INITIAL = [
+    // ข้อมูลจำลองสำหรับผู้ใช้ '655021000014@mail.rmutk.ac.th'
+    { email: "655021000014@mail.rmutk.ac.th", date: "2025-10-10", answer: "1.เพศหญิง 2.เกรด A 3.เกรด B 4.ความท้าทายและความยากของหลักสูตร 5.มีความเข้าใจมากที่สุด 6.สนใจ AI", result: "CS" },
+    { email: "655021000014@mail.rmutk.ac.th", date: "2025-10-08", answer: "1.เพศหญิง 2.เกรด A 3.เกรด B 4.โอกาสในการทำงาน 5.มีความเข้าใจมากที่สุด 6.สนใจ UX/UI", result: "IT" },
+    // ข้อมูลจำลองสำหรับผู้ใช้อื่น
+    { email: "655021000666@mail.rmutk.ac.th", date: "2025-09-01", answer: "เพศชาย A C ชอบคณิตศาสตร์มาก สนใจ IT", result: "IT" },
+  ];
+
+  // ====================================================================
+  // การจัดการ Local Storage (จำลองการเก็บข้อมูลในไฟล์)
+  // ====================================================================
+
+  /** ดึงประวัติทั้งหมดจาก Local Storage และรวมกับ Mock data */
+  function getAllHistoryData() {
+    const storedHistory = localStorage.getItem('predictionHistory');
+    let historyData = MOCK_HISTORY_INITIAL;
+
+    if (storedHistory) {
+      try {
+        // นำข้อมูลที่ถูกบันทึกมาต่อท้ายข้อมูล Mock
+        historyData = historyData.concat(JSON.parse(storedHistory));
+      } catch (e) {
+        console.error("Error parsing predictionHistory from localStorage", e);
+      }
+    }
+    return historyData;
+  }
+  
+  /** บันทึกข้อมูลประวัติใหม่ลงใน Local Storage (ใช้ใน questionnaire.html) */
+  function saveHistoryToStorage(newEntry) {
+    const currentHistory = getAllHistoryData().filter(item => !MOCK_HISTORY_INITIAL.includes(item)); // กรองเอาเฉพาะข้อมูลที่บันทึก
+    currentHistory.push(newEntry);
+    localStorage.setItem('predictionHistory', JSON.stringify(currentHistory));
+  }
+  // ทำให้ saveHistoryToStorage ใช้งานได้ทั่วโลก (จำเป็นสำหรับการเรียกจาก questionnaire.html)
+  window.saveHistoryToStorage = saveHistoryToStorage; 
+  
+
+  // ====================================================================
+  // Authentication และข้อมูลผู้ใช้
+  // ====================================================================
+  const userEmail = localStorage.getItem("email") || "guest@mail.rmutk.ac.th";
+  const userRole = localStorage.getItem("role") || "user";
+
+  if (!localStorage.getItem("email")) window.location.href = "login.html"; // ตรวจสอบการล็อกอิน
+
+  // แสดงในปุ่มมุมขวา
+  document.getElementById("userRole").textContent = userRole === "admin" ? "Admin" : "User";
+  document.getElementById("profileEmail").textContent = userEmail;
+  document.getElementById("profileRole").textContent = userRole === "admin" ? "บทบาท: ผู้ดูแลระบบ" : "บทบาท: ผู้ใช้ทั่วไป";
+
+
+  // ====================================================================
+  // ฟังก์ชันหลักในการดึงและแสดงข้อมูล
+  // ====================================================================
+  
+  function renderHistoryTable() {
+    const tableBody = document.getElementById("historyTableBody");
+    
+    // 1. ดึงข้อมูลทั้งหมด
+    const allHistory = getAllHistoryData();
+    
+    // 2. กรองข้อมูลเฉพาะของอีเมลที่ล็อกอินอยู่
+    const filteredHistory = allHistory
+        .filter(item => item.email === userEmail)
+        .sort((a, b) => new Date(b.date) - new Date(a.date)); // เรียงจากใหม่ไปเก่า
+
+    if (!tableBody) return;
+
+    tableBody.innerHTML = ''; // ล้างข้อมูลเก่า
+
+    if (filteredHistory.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-500">
+          ยังไม่มีประวัติการพยากรณ์สำหรับอีเมล ${userEmail}
+      </td></tr>`;
+      return;
+    }
+
+    // สร้างแถวข้อมูลใหม่
+    filteredHistory.forEach((item, index) => {
+      const resultClass = item.result === 'CS' ? 'text-purple-700' : 'text-green-700'; 
+      
+      const row = document.createElement('tr');
+      row.className = 'border-t';
+      row.innerHTML = `
+        <td class="p-3 border text-center">${index + 1}</td>
+        <td class="p-3 border">${item.email}</td>
+        <td class="p-3 border text-center">${item.date}</td>
+        <td class="p-3 border">${item.answer}</td> 
+        <td class="p-3 border ${resultClass} font-semibold text-center">${item.result}</td>
+        <td class="p-3 border text-center">
+          <button class="bg-red-500 text-white px-3 py-1 text-sm rounded hover:bg-red-600 transition" 
+            onclick="deleteHistoryEntry('${item.date}', '${item.email}', ${index})">ลบ</button>
+        </td>
+      `;
+      tableBody.appendChild(row);
+    });
+  }
+
+  // ----------------------------------------------------
+  // ฟังก์ชันลบรายการ (ลบจาก Local Storage และแสดงผลใหม่)
+  // ----------------------------------------------------
+  
+  function deleteHistoryEntry(dateToRemove, studentEmail, indexToDelete) {
+      if (confirm(`ยืนยันการลบรายการที่ ${indexToDelete + 1} ของ ${studentEmail} ที่บันทึกเมื่อ ${dateToRemove} ใช่หรือไม่?`)) {
+          
+          let currentHistory = getAllHistoryData();
+
+          // หาว่ารายการที่ต้องการลบเป็นส่วนหนึ่งของ Mock data หรือไม่
+          const isMockData = MOCK_HISTORY_INITIAL.some(
+              item => item.email === studentEmail && item.date === dateToRemove
+          );
+
+          if (isMockData) {
+              alert("ไม่สามารถลบข้อมูลตัวอย่าง (Mock Data) ได้");
+              return;
+          }
+
+          // กรองเอาเฉพาะข้อมูลที่ถูกบันทึกมา (ไม่ใช่ Mock Data)
+          let storedOnly = currentHistory.filter(item => !MOCK_HISTORY_INITIAL.includes(item));
+
+          // ลบรายการออกจาก storedOnly โดยใช้ index
+          // เนื่องจากเราเรียงลำดับใหม่ตลอด จึงต้องหา index ที่ถูกต้องในอาร์เรย์ที่กรองแล้ว
+          const itemToDelete = { email: studentEmail, date: dateToRemove };
+          const idx = storedOnly.findIndex(
+              item => item.email === itemToDelete.email && item.date === itemToDelete.date
+          );
+
+          if (idx > -1) {
+              storedOnly.splice(idx, 1);
+              localStorage.setItem('predictionHistory', JSON.stringify(storedOnly));
+              alert(`รายการถูกลบแล้ว`);
+              renderHistoryTable(); // โหลดข้อมูลใหม่
+          } else {
+              alert("ไม่พบรายการที่ต้องการลบ");
+          }
+      }
+  }
+  // ทำให้ deleteHistoryEntry ใช้งานได้ใน HTML
+  window.deleteHistoryEntry = deleteHistoryEntry; 
+
+  // 4. โหลดข้อมูลเมื่อหน้าเว็บโหลดเสร็จ
+  document.addEventListener('DOMContentLoaded', () => {
+      renderHistoryTable();
+  });
+
+
+  // ----------------------------------------------------
+  // Dropdown และ Logout (ส่วนเดิม)
+  // ----------------------------------------------------
+
+  const profileBtn = document.getElementById("userProfile");
+  const dropdown = document.getElementById("profileDropdown");
+
+  profileBtn.addEventListener("click", () => {
+    dropdown.classList.toggle("hidden");
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    localStorage.clear();
+    window.location.href = "login.html";
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!profileBtn.contains(e.target) && !dropdown.contains(e.target)) {
+      dropdown.classList.add("hidden");
+    }
+  });
+</script>
+
+<script>
+  // ====== ไฮไลต์เมนูอัตโนมัติตามหน้า ======
+  const currentPage = window.location.pathname.split("/").pop(); 
+  const menuLinks = document.querySelectorAll("aside nav a");
+
+  menuLinks.forEach(link => {
+    const href = link.getAttribute("href");
+    if (href === currentPage) {
+      link.classList.add("bg-gray-800");
+    } else {
+      link.classList.remove("bg-gray-800");
+    }
+  });
+</script>
+
+</body>
+</html>

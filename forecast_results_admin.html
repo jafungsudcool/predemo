@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>พยากรณ์หลักสูตร - ผู้ดูแลระบบ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 flex">
+
+<aside class="shrink-0 w-80 bg-gray-900 text-white min-h-screen p-6">
+  <h1 class="text-3xl font-extrabold mb-10 tracking-wide">เมนู</h1>
+  <nav class="space-y-4 text-lg">
+    <a href="forecast_admin.html"       class="block p-3 rounded font-semibold tracking-wide hover:bg-gray-800">หน้าแรก</a>
+    <a href="students.html"             class="block p-3 rounded font-semibold tracking-wide hover:bg-gray-800">จัดการข้อมูลนักศึกษา</a>
+    <a href="forecast_results_admin.html" class="block p-3 rounded font-semibold tracking-wide hover:bg-gray-800">ค้นหาและกรองข้อมูล</a>
+    <a href="update_model.html"         class="block p-3 rounded font-semibold tracking-wide hover:bg-gray-800">อัปเดตข้อมูลพยากรณ์</a>
+  </nav>
+</aside>
+
+
+
+<main class="flex-1 px-6 xl:px-12 py-6 w-full">
+  <div class="mb-6 flex items-center justify-between">
+    <h1 class="text-4xl font-extrabold tracking-tight text-gray-900">พยากรณ์หลักสูตร</h1>
+
+    <div class="relative">
+      <button id="userProfile"
+        class="flex items-center gap-3 bg-white px-5 py-2.5 rounded-full shadow hover:bg-gray-50 text-lg font-semibold text-gray-700">
+        <span id="userRole">Admin</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M5.121 17.804A9 9 0 1118.878 17.804M12 12a3 3 0 100-6 3 3 0 000 6z" />
+        </svg>
+      </button>
+
+      <div id="profileDropdown"
+        class="hidden absolute right-0 mt-2 bg-white rounded-lg shadow-lg w-60 border">
+        <div class="p-3 border-b">
+          <p id="profileEmail" class="text-sm font-medium text-gray-700 truncate">user@mail.rmutk.ac.th</p>
+          <p id="profileRole" class="text-xs text-gray-500">บทบาท: ผู้ดูแลระบบ</p>
+        </div>
+        <button id="logoutBtn"
+          class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+          ออกจากระบบ
+        </button>
+      </div>
+    </div>
+  </div>
+
+   <div class="mx-auto w-full px-6 xl:px-10 2xl:px-12 max-w-[1600px]">
+
+
+    <div class="bg-white p-6 rounded shadow mb-8">
+    <h3 class="text-xl font-bold mb-4">ค้นหาและกรองข้อมูล</h3>
+    <form id="filterForm">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+            <input type="text" id="searchInput" placeholder="🔍 ค้นหาอีเมลหรือชื่อ"
+              class="p-2 border rounded w-full" /> 
+
+            <input type="date" id="dateFrom" class="p-2 border rounded w-full" title="วันที่เริ่มต้น" />
+
+            <select id="courseSelect" class="p-2 border rounded w-full">
+              <option value="">เลือกหลักสูตร</option>
+              <option value="CS">CS</option>
+              <option value="IT">IT</option>
+            </select>
+            
+            <button type="submit" id="searchBtn"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded shadow font-semibold">
+              ค้นหา
+            </button>
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <button type="button" id="resetBtn"
+              class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded shadow">
+              รีเซ็ตฟิลเตอร์
+            </button>
+        </div>
+    </form>
+  </div>
+
+    <div class="bg-white p-6 rounded shadow">
+    <table class="w-full text-left border-collapse">
+      <thead class="bg-gray-200">
+        <tr>
+                    <th class="p-3 border w-[5%]">No</th>
+          <th class="p-3 border w-[30%]">Email</th>
+          <th class="p-3 border w-[15%]">วันที่</th>
+          <th class="p-3 border w-[40%]">คำตอบ</th>
+          <th class="p-3 border w-[10%]">ผลลัพธ์</th>
+        </tr>
+      </thead>
+      <tbody id="forecastTable"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+  // ตรวจสอบสิทธิ์
+  const email = localStorage.getItem("email");
+  const role = localStorage.getItem("role");
+  if (!email || !role) window.location.href = "login.html";
+  if (role !== "admin") {
+    alert("หน้านี้สำหรับผู้ดูแลระบบเท่านั้น");
+    window.location.href = "index.html";
+  }
+
+  // แสดงโปรไฟล์
+  document.getElementById("userRole").textContent = "Admin";
+  document.getElementById("profileEmail").textContent = email;
+  document.getElementById("profileRole").textContent = "บทบาท: ผู้ดูแลระบบ";
+
+  // ข้อมูลตัวอย่าง
+  const ALL_DATA = [
+    { no: 1, email: "655021000014@mail.rmutk.ac.th", date: "2025-10-10", answer: "เพศหญิง ชอบโปรแกรม สนใจ AI", result: "CS" },
+    { no: 2, email: "655021000659@mail.rmutk.ac.th", date: "2025-10-08", answer: "เพศหญิง ไม่ชอบเขียนโปรแกรม สนใจ Data", result: "IT" },
+    { no: 3, email: "655021000089@mail.rmutk.ac.th", date: "2025-09-28", answer: "เพศชาย ชอบโปรแกรม สนใจ Data", result: "IT" },
+    { no: 4, email: "655021000378@mail.rmutk.ac.th", date: "2025-09-22", answer: "สนใจ UX/UI และการจัดการฐานข้อมูล", result: "IT" },
+  ];
+
+  const forecastTable = document.getElementById("forecastTable");
+  const searchInput = document.getElementById("searchInput");
+  const dateFrom = document.getElementById("dateFrom"); // ใช้ dateFrom
+  const courseSelect = document.getElementById("courseSelect");
+  const searchBtn = document.getElementById("searchBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const filterForm = document.getElementById("filterForm");
+
+  function renderTable(list) {
+    forecastTable.innerHTML = "";
+    if (list.length === 0) {
+        // 🔹 colspan ถูกต้องที่ 5
+        forecastTable.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-500">ไม่พบข้อมูลตามเงื่อนไขที่กำหนด</td></tr>'; 
+        return;
+    }
+    // กำหนด No. ใหม่หลังจากการค้นหา
+    list.forEach((item, index) => { 
+      const row = document.createElement("tr");
+      // 🔹 แก้ไขการจัดเรียงคอลัมน์ให้ตรงตาม Header: No, Email, วันที่, คำตอบ, ผลลัพธ์
+      row.innerHTML = `
+        <td class="p-3 border">${index + 1}</td>
+        <td class="p-3 border">${item.email}</td>
+        <td class="p-3 border">${item.date}</td>
+        <td class="p-3 border">${item.answer}</td> 
+        <td class="p-3 border font-semibold ${item.result === 'CS' ? 'text-purple-700' : 'text-green-600'}">
+          ${item.result}
+        </td>`;
+      forecastTable.appendChild(row);
+    });
+  }
+
+  // 🔹 ฟังก์ชันค้นหาและกรองหลัก
+  function applyFilters() {
+    const searchTerm = searchInput.value.toLowerCase().trim();
+    const dateStartStr = dateFrom.value; // ใช้ dateFrom
+    const selectedCourse = courseSelect.value;
+    
+    let filteredList = ALL_DATA.filter(item => {
+      // กรองด้วยคำค้นหา (Email หรือ Answer)
+      const searchMatch = searchTerm === "" || 
+        (item.email && item.email.toLowerCase().includes(searchTerm)) || 
+        (item.answer && item.answer.toLowerCase().includes(searchTerm));
+
+      // กรองด้วยหลักสูตร
+      const courseMatch = selectedCourse === "" || item.result === selectedCourse;
+
+      // กรองด้วยวันที่เริ่มต้น (รายการต้องมีวันที่ >= วันที่เริ่มต้นที่เลือก)
+      const itemDateStr = item.date;
+      let dateMatch = true; // ตั้งค่าเริ่มต้นเป็น true
+
+      // 🔹 แก้ไขตรรกะการกรองวันที่ให้ใช้ dateStartStr
+      if (dateStartStr) {
+        dateMatch = itemDateStr >= dateStartStr;
+      }
+
+      return searchMatch && courseMatch && dateMatch;
+    });
+
+    renderTable(filteredList);
+  }
+  
+  // ฟังก์ชันรีเซ็ตฟิลเตอร์
+  function resetFilters() {
+    searchInput.value = "";
+    dateFrom.value = ""; // ใช้ dateFrom
+    courseSelect.value = "";
+    renderTable(ALL_DATA);
+  }
+
+  // ผูก Event Listener
+  filterForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    applyFilters();
+  });
+  resetBtn.addEventListener("click", resetFilters);
+  
+  // โหลดตารางครั้งแรก
+  renderTable(ALL_DATA);
+
+
+  // dropdown (โค้ดเดิม)
+  const profileBtn = document.getElementById("userProfile");
+  const dropdown = document.getElementById("profileDropdown");
+  profileBtn.addEventListener("click", () => dropdown.classList.toggle("hidden"));
+  document.addEventListener("click", (e) => {
+    if (!profileBtn.contains(e.target) && !dropdown.contains(e.target))
+      dropdown.classList.add("hidden");
+  });
+
+  // logout (โค้ดเดิม)
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    localStorage.clear();
+    window.location.href = "login.html";
+  });
+</script>
+
+<script>
+  // ====== ไฮไลต์เมนูอัตโนมัติตามหน้า (โค้ดเดิม) ======
+  const currentPage = window.location.pathname.split("/").pop(); // ชื่อไฟล์ปัจจุบัน
+  const menuLinks = document.querySelectorAll("aside nav a");
+
+  menuLinks.forEach(link => {
+    const href = link.getAttribute("href");
+    if (href === currentPage) {
+      link.classList.add("bg-gray-800");
+    } else {
+      link.classList.remove("bg-gray-800");
+    }
+  });
+</script>
+
+
+</body>
+</html>

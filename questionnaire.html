@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แดชบอร์ดผู้ใช้ทั่วไป</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  
+  <style>
+ .form-container {
+        /* ใช้ max-w-2xl แทน 600px เพื่อให้สอดคล้องกับ Tailwind */
+        max-width: 48rem; 
+        width: 100%;
+        margin: 0 auto; /* จัดให้อยู่ตรงกลาง Main */
+        background-color: #ffffff;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08); /* เงาเข้มขึ้นเล็กน้อย */
+    }
+
+    .form-title {
+        text-align: center;
+        color: #1f2937; /* Gray-900 */
+        font-size: 2.20rem; /* text-4xl */
+        font-weight: 800; /* font-extrabold */
+    }
+
+
+     .question-group {
+        margin-bottom: 10px; /* 🔹 ลดระยะห่างระหว่างคำถาม (จาก 25px) */
+    }
+    
+    .question-group label {
+        display: block;
+        font-weight: 550; /* font-semibold */
+        color: #374151; /* Gray-700 */
+        font-size: 1.20rem; /* text-lg */
+    }
+
+    /* สไตล์ของ Select/Input */
+    .custom-select {
+        width: 100%;
+        padding: 10px;
+        font-size: 1rem;
+        border: 1px solid #d1d5db; /* Gray-300 */
+        border-radius: 6px;
+        box-sizing: border-box;
+        background-color: #f6f7f8; /* Gray-50 */
+        transition: border-color 0.2s;
+        
+        /* สไตล์สำหรับลูกศร Dropdown */
+        appearance: none;
+        background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%236b7280%22%20d%3D%22M287%20173.5c-4%204-9.3%206-15%206s-11-2-15-6L146.2%2057.2%2035.4%20173.5c-8%208-20.5%208-28.5%200s-8-20.5%200-28.5l125.1-125c4-4%209.3-6%2015-6s11%202%2015%206l125%20125c8%208%208%2020.5%200%2028.5z%22%2F%3E%3C%2Fsvg%3E');
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 0.6em;
+    }
+
+    .custom-select:focus {
+        border-color: #4f46e5; /* Indigo-600 */
+        outline: none;
+        box-shadow: 0 0 0 1px #4f46e5;
+    }
+    
+    /* สไตล์สำหรับ Dialog (Modal) */
+    dialog#resultDialog {
+        border: none;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        max-width: 450px;
+        text-align: center;
+        background-color: #ffffff;
+    }
+    
+    /* ซ่อนปุ่มปิด Dialog เริ่มต้น */
+    dialog::backdrop {
+        background-color: rgba(0, 0, 0, 0.7);
+    }
+
+  </style>
+</head>
+
+<body class="bg-gray-100 flex">
+
+<aside id="sidebar"
+  class="fixed lg:static inset-y-0 left-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out 
+         shrink-0 w-72 bg-gray-900 text-white min-h-screen p-6 z-40">
+  <h1 class="text-3xl font-extrabold mb-10 tracking-wide">เมนู</h1>
+  <nav class="space-y-4 text-lg">
+    <a href="index.html"          class="block p-3 rounded font-semibold tracking-wide hover:bg-gray-800">หน้าแรก</a>
+    <a href="questionnaire.html"  class="block p-3 rounded font-semibold tracking-wide bg-gray-800">ตอบแบบสอบถาม</a>
+    <a href="history.html"        class="block p-3 rounded font-semibold tracking-wide hover:bg-gray-800">ประวัติการพยากรณ์</a>
+  </nav>
+</aside>
+
+<main class="flex-1 px-6 xl:px-12 py-6 w-full">
+
+  <div class="mb-6 flex items-center justify-between">
+    <h1 class="text-4xl font-extrabold tracking-tight text-gray-900">
+      แบบสอบถามแนะนำหลักสูตร
+    </h1>
+
+    <div class="relative">
+      <button id="userProfile"
+        class="flex items-center gap-3 bg-white px-5 py-2.5 rounded-full shadow hover:bg-gray-50 text-lg font-semibold text-gray-700">
+        <span id="userRole">User</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M5.121 17.804A9 9 0 1118.878 17.804M12 12a3 3 0 100-6 3 3 0 000 6z" />
+        </svg>
+      </button>
+
+      <div id="profileDropdown"
+        class="hidden absolute right-0 mt-2 bg-white rounded-lg shadow-lg w-60 border">
+        <div class="p-3 border-b">
+          <p id="profileEmail" class="text-sm font-medium text-gray-700 truncate">user@mail.rmutk.ac.th</p>
+          <p id="profileRole" class="text-xs text-gray-500">บทบาท: ผู้ใช้ทั่วไป</p>
+        </div>
+        <button id="logoutBtn"
+          class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+          ออกจากระบบ
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+    <div class="form-container"> 
+    <h1 class="form-title">แบบสอบถาม</h1>
+    <form id="quizForm" class="space-y-6">
+
+          <div class="question-group">
+            <label for="q1">1. เพศ</label>
+            <select id="q1" name="q1" required class="custom-select">
+                <option value="">เลือกคำตอบ</option>
+                <option value="cs">ชาย</option>
+                <option value="it">หญิง</option>
+            </select>
+        </div>
+                <div class="question-group">
+            <label for="q2">2. ผลการเรียนในวิชาหลักการเขียนโปรแกรมคอมพิวเตอร์ (Principles of Computer Programming)</label>
+            <select id="q2" name="q2" required class="custom-select">
+                <option value="">เลือกคำตอบ</option>
+                <option value="cs">A</option>
+                <option value="it">B+</option>
+                <option value="cs">B</option>
+                <option value="it">C+</option>
+                <option value="cs">C</option>
+                <option value="it">D+</option>
+                <option value="it">D</option>
+            </select>
+        </div>
+
+        <div class="question-group">
+            <label for="q3">3. ผลการเรียนในวิชาระเบียบวิธีการเขียนโปรแกรม (Programming Methodology)</label>
+            <select id="q3" name="q3" required class="custom-select">
+                <option value="">เลือกคำตอบ</option>
+                <option value="cs">A</option>
+                <option value="cs">B+</option>
+                <option value="it">B</option>
+                <option value="cs">C+</option>
+                <option value="it">C</option>
+                <option value="it">D+</option>
+                <option value="it">D</option>
+            </select>
+        </div>
+
+        <div class="question-group">
+            <label for="q4">4. คุณให้ความสำคัญกับเรื่องใดมากที่สุดในการเลือกเรียนระหว่างวิทยาการคอมพิวเตอร์ (CS) และเทคโนโลยีสารสนเทศ(IT)</label>
+            <select id="q4" name="q4" required class="custom-select">
+                <option value="">เลือกคำตอบ</option>
+                <option value="cs">ความท้าทายและความยากของหลักสูตร</option>
+                <option value="it">โอกาสในการทำงาน</option>
+                <option value="cs">ความชอบส่วนตัว</option>
+                <option value="it">รายได้เฉลี่ยของอาชีพที่เกี่ยวข้อง</option>
+            </select>
+        </div>
+
+        <div class="question-group">
+            <label for="q5">5. ตอนเลือกเรียนนักศึกษามีความรู้เกี่ยวกับความแตกต่างของหลักสูตรวิทยาการคอมพิวเตอร์ (CS) และเทคโนโลยีสารสนเทศ (IT) มากแค่ไหน</label>
+            <select id="q5" name="q5" required class="custom-select">
+                <option value="">เลือกคำตอบ</option>
+                <option value="cs">5 มีความเข้าใจมากที่สุด</option>
+                <option value="it">4 มีความเข้าใจมาก</option>
+                <option value="cs">3 มีความเข้าใจปานกลาง</option>
+                <option value="it">2 มีความเข้าใจน้อย</option>
+                <option value="it">1 ไม่มีความเข้าใจเลย</option>
+            </select>
+        </div>
+
+        <div class="question-group">
+            <label for="q6">6.คุณสนใจที่จะทำงานในตำแหน่งใด </label>
+            <select id="q6" name="q6" required class="custom-select">
+                <option value="">เลือกคำตอบ</option>
+                <option value="cs">Data Scientist</option>
+                <option value="it">Software Developer</option>
+                <option value="it">IT Support/ Administrator</option>
+                <option value="cs">Cyber Security Analyst</option>
+                <option value="cs">Artificial intelligence innovator</option>
+                <option value="it">UX/UI Design</option>
+                <option value="it">Software Testing</option>
+            </select>
+        </div>
+                        <button type="submit" id="submitBtn" 
+          class="w-full mt-8 p-3 text-xl font-bold bg-indigo-600 text-white rounded-lg shadow-md hover:bg-indigo-700 transition duration-150">
+          พยากรณ์
+        </button>
+    </form>
+    </div>
+
+    <dialog id="resultDialog">
+      <h2 id="resultTitle" class="text-2xl font-bold text-indigo-600 mb-3">ผลการวิเคราะห์หลักสูตร</h2>
+      <p id="resultMessage" class="text-gray-700 mb-5"></p>
+      <button id="closeDialog" class="bg-gray-500 text-white px-5 py-2 rounded hover:bg-gray-600 transition">ปิด</button>
+    </dialog>
+
+</main>
+<script>
+    // ===============================================
+    // 💡 ฟังก์ชันการบันทึกข้อมูล (คัดลอกและปรับปรุงจาก history.html)
+    // ------------------------------------------------
+    // ส่วนนี้ถูกคัดลอกมาเพื่อให้หน้า questionnaire.html บันทึกข้อมูลได้
+    // ===============================================
+
+    // Mock Data เริ่มต้น (ใช้เพื่อแยกข้อมูลที่บันทึกจริงออกจากข้อมูลตัวอย่าง)
+    const MOCK_HISTORY_INITIAL_Q = [
+        { email: "655021000014@mail.rmutk.ac.th", date: "2025-10-10", answer: "เพศหญิง A B โอกาสในการทำงาน มีความเข้าใจมากที่สุด สนใจ AI", result: "CS" },
+    ];
+    
+    /** ดึงประวัติทั้งหมดจาก Local Storage และรวมกับ Mock data */
+    function getAllHistoryDataQ() {
+        const storedHistory = localStorage.getItem('predictionHistory');
+        let historyData = MOCK_HISTORY_INITIAL_Q;
+
+        if (storedHistory) {
+            try {
+                historyData = historyData.concat(JSON.parse(storedHistory));
+            } catch (e) {
+                console.error("Error parsing predictionHistory from localStorage", e);
+            }
+        }
+        return historyData;
+    }
+    
+    /** บันทึกข้อมูลประวัติใหม่ลงใน Local Storage */
+    function saveHistoryToStorage(newEntry) {
+        // กรองเอาเฉพาะข้อมูลที่ถูกบันทึกมา (ไม่ใช่ Mock data)
+        const currentHistory = getAllHistoryDataQ().filter(item => !MOCK_HISTORY_INITIAL_Q.includes(item));
+        currentHistory.push(newEntry);
+        localStorage.setItem('predictionHistory', JSON.stringify(currentHistory));
+    }
+    // ทำให้ฟังก์ชันนี้ใช้งานได้
+    window.saveHistoryToStorage = saveHistoryToStorage; 
+
+
+    /**
+     * สรุปคำตอบจาก Form Data เป็นข้อความ
+     * @param {FormData} formData 
+     * @returns {string} ข้อความสรุป
+     */
+    function summarizeAnswers(formData) {
+        const summary = [];
+        const questionLabels = {
+            'q1': 'เพศ', 'q2': 'ผลการเรียน Principles', 
+            'q3': 'ผลการเรียน Prog. Meth.', 'q4': 'ให้ความสำคัญกับ', 
+            'q5': 'ความรู้ความแตกต่าง', 'q6': 'สนใจตำแหน่งงาน'
+        };
+        
+        // รวบรวมคำตอบและป้ายชื่อ
+        for (const [name] of formData.entries()) {
+            const selectElement = document.getElementById(name);
+            const selectedText = selectElement ? selectElement.options[selectElement.selectedIndex].text : '';
+            const label = questionLabels[name] || name;
+            // เพิ่มเฉพาะข้อที่ถูกเลือก
+            if(selectedText && selectedText !== 'เลือกคำตอบ') {
+                summary.push(`${label}: ${selectedText.trim()}`);
+            }
+        }
+        return summary.join(' | ');
+    }
+
+
+    // ===============================================
+    // JavaScript Logic เดิม (Profile และ Form Submission)
+    // ===============================================
+
+    // 1. Profile Dropdown Logic 
+    const email = localStorage.getItem("email") || "guest@mail.rmutk.ac.th";
+    const role = localStorage.getItem("role") || "user";
+    
+    document.getElementById("userRole").textContent = role === "admin" ? "Admin" : "User";
+    document.getElementById("profileEmail").textContent = email;
+    document.getElementById("profileRole").textContent = role === "admin" ? "บทบาท: ผู้ดูแลระบบ" : "บทบาท: ผู้ใช้ทั่วไป";
+
+    const profileBtn = document.getElementById("userProfile");
+    const dropdown = document.getElementById("profileDropdown");
+    profileBtn.addEventListener("click", () => dropdown.classList.toggle("hidden"));
+    document.addEventListener("click", (e) => {
+        if (!profileBtn.contains(e.target) && !dropdown.contains(e.target))
+            dropdown.classList.add("hidden");
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+        localStorage.clear();
+        alert("ออกจากระบบแล้ว");
+        // window.location.href = "login.html"; // ยกเลิกคอมเมนต์เมื่อมีหน้า Login
+    });
+
+    // 2. Form Submission and Scoring Logic
+    const form = document.getElementById('quizForm');
+    const dialog = document.getElementById('resultDialog');
+    const resultMessage = document.getElementById('resultMessage');
+    const resultTitle = document.getElementById('resultTitle');
+    const closeDialogBtn = document.getElementById('closeDialog');
+
+    // 💡 ตัวแปรสำหรับเก็บข้อมูลที่บันทึกชั่วคราว ก่อนที่จะบันทึกจริงเมื่อปิด Dialog
+    let lastPredictionEntry = null;
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+
+        const formData = new FormData(form);
+        let csScore = 0;
+        let itScore = 0;
+        let finalResult = '';
+        let message = '';
+        let titleColor = '';
+
+        // 1. ❌ ตรวจสอบว่าคำตอบถูกเลือกครบหรือไม่
+        let isComplete = true;
+        for (const [name, value] of formData.entries()) {
+            if (value === "") {
+                isComplete = false;
+                break;
+            }
+        }
+        
+        if (!isComplete) {
+            alert("กรุณาตอบคำถามให้ครบทุกข้อก่อนกดดูผลลัพธ์");
+            return;
+        }
+
+        // 2. คำนวณคะแนน
+        for (const [name, value] of formData.entries()) {
+            if (value === 'cs') {
+                csScore++;
+            } else if (value === 'it') {
+                itScore++;
+            }
+        }
+
+        if (csScore > itScore) {
+            finalResult = 'CS';
+            message = `จากผลการวิเคราะห์ คะแนนความถนัดของคุณเอียงไปทางหลักสูตร วิทยาการคอมพิวเตอร์ (CS) โปรดดูรายละเอียดเพิ่มเติมเกี่ยวกับหลักสูตร`;
+            titleColor = "#4f46e5"; // Indigo
+        } else if (itScore > csScore) {
+            finalResult = 'IT';
+            message = `จากผลการวิเคราะห์ คะแนนความถนัดของคุณเอียงไปทางหลักสูตร เทคโนโลยีสารสนเทศ (IT) โปรดดูรายละเอียดเพิ่มเติมเกี่ยวกับหลักสูตร`;
+            titleColor = "#059669"; // Emerald/Green
+        } else {
+            finalResult = 'Tie';
+            message = `ผลคะแนนเสมอกันที่ ${csScore} ต่อ ${itScore} ซึ่งบ่งชี้ว่าคุณมีทักษะและความสนใจที่สมดุลทั้งสองด้าน`;
+            titleColor = "#f59e0b"; // Amber
+        }
+        
+        // 3. 💾 เตรียมข้อมูลสำหรับบันทึก (แต่ยังไม่บันทึกทันที)
+        const userEmail = localStorage.getItem("email"); 
+        const answerSummary = summarizeAnswers(formData); 
+
+        // เก็บข้อมูลในตัวแปรชั่วคราว
+        lastPredictionEntry = {
+            email: userEmail,
+            date: new Date().toISOString().split('T')[0], // วันที่ปัจจุบัน YYYY-MM-DD
+            answer: answerSummary, 
+            result: finalResult 
+        };
+        
+        // 4. แสดงผลลัพธ์ใน Dialog
+        resultTitle.textContent = `ผลการวิเคราะห์หลักสูตร: ${finalResult}`;
+        resultTitle.style.color = titleColor;
+        resultMessage.textContent = message;
+        dialog.showModal();
+    });
+    
+    closeDialogBtn.addEventListener('click', () => {
+        // 💡 5. บันทึกข้อมูลและ Redirect เมื่อปิด Dialog
+        if (lastPredictionEntry && window.saveHistoryToStorage) {
+            window.saveHistoryToStorage(lastPredictionEntry);
+            console.log("บันทึกผลลัพธ์ลงในประวัติแล้ว และกำลังเปลี่ยนหน้า");
+            lastPredictionEntry = null; // ล้างข้อมูลชั่วคราว
+        }
+        
+        dialog.close();
+        window.location.href = "history.html"; // เปลี่ยนหน้าไปหน้าประวัติ
+    });
+    
+    // 🚨 ประกาศ URL ของ Back-end ที่นี่ (แทนที่ด้วย URL จริงจาก Render/Heroku)
+const BACKEND_URL = "https://prediction-year1.onrender.com"; 
+
+// สมมติว่านี่คือฟังก์ชันที่จัดการการส่งแบบสอบถาม
+document.getElementById("questionnaireForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    // ... รวบรวมคำตอบในตัวแปร 'answers' หรือ 'formData' ...
+
+    try {
+        const response = await fetch(`${BACKEND_URL}/api/predict-course`, { 
+            method: "POST",
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(answers), 
+        });
+
+        // ... ประมวลผลผลลัพธ์ที่ได้จากการพยากรณ์ ...
+        
+    } catch (error) {
+        // ... จัดการข้อผิดพลาด ...
+    }
+});
+</script>
+</body>
+</html>

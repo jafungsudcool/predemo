@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>เข้าสู่ระบบ - ระบบพยากรณ์หลักสูตร</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+
+<body class="bg-gray-100 flex justify-center items-center h-screen">
+  <div class="bg-white rounded-xl shadow-xl flex overflow-hidden w-[800px]">
+    <!-- ด้านซ้าย -->
+    <div class="flex flex-col justify-center items-center w-1/2 p-8">
+      <h1 class="text-2xl font-bold text-purple-600 mb-6">เข้าสู่ระบบ</h1>
+
+      <div id="g_id_onload"
+          data-client_id="653294112665-hoph6f93uct0v33t5028pjbi3t2d4njj.apps.googleusercontent.com"
+          data-context="signin"
+          data-ux_mode="popup"
+          data-callback="handleCredentialResponse"
+          data-auto_prompt="false"></div>
+
+      <div class="g_id_signin"
+          data-type="standard"
+          data-size="large"
+          data-theme="outline"
+          data-text="signin_with"
+          data-shape="rectangular"
+          data-logo_alignment="center"></div>
+    </div>
+
+    <!-- ด้านขวา -->
+    <div class="bg-purple-600 w-1/2 text-white flex flex-col justify-center items-center p-8 text-center">
+      <h2 class="text-2xl font-bold mb-3">ระบบพยากรณ์หลักสูตร</h2>
+      <h2 class="text-sm opacity-90">เข้าสู่ระบบด้วยบัญชี Google ของมหาวิทยาลัยเท่านั้น</h2>
+    </div>
+  </div>
+
+  <script>
+    // ---------- ตรวจสอบผลลัพธ์จาก Google ----------
+    function handleCredentialResponse(response) {
+      const data = decodeJwtResponse(response.credential);
+      const email = data.email;
+
+      // จำกัดเฉพาะโดเมนมหาวิทยาลัย
+      if (!email.endsWith("@mail.rmutk.ac.th") && !email.endsWith("@rmutk.ac.th")) {
+        alert("อนุญาตเฉพาะบัญชี Google ของมหาวิทยาลัยเท่านั้น");
+        return;
+      }
+
+      // รายชื่อแอดมิน (แก้ไขได้)
+      const adminEmails = [
+        "655021000659@mail.rmutk.ac.th",
+        "655021000014@mail.rmutk.ac.th"
+      ];
+      const role = adminEmails.includes(email) ? "admin" : "user";
+
+      // บันทึกข้อมูลใน localStorage
+      localStorage.setItem("email", email);
+      localStorage.setItem("role", role);
+
+      // เปลี่ยนหน้า
+      if (role === "admin") {
+        window.location.href = "forecast_admin.html";
+      } else {
+        window.location.href = "index.html";
+      }
+    }
+
+    // ถอดรหัส JWT จาก Google
+    function decodeJwtResponse(token) {
+      const base64Url = token.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(atob(base64).split('').map(c => {
+        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+      }).join(''));
+      return JSON.parse(jsonPayload);
+    }
+    </script>
+
+  <style>
+    /* ✅ เพิ่มขนาดปุ่ม Google ให้เด่นขึ้น */
+    .g_id_signin {
+      transform: scale(1.4);
+      transform-origin: center;
+    }
+  </style>
+
+
+
+</body>
+</html>
